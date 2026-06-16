@@ -1,6 +1,11 @@
 // swift-tools-version:5.10
 import PackageDescription
 
+// Platforms other than WASI. NIOPosix/NIOEmbedded carry resource bundles / threading code that
+// don't build on the embedded WASI target; on WASI the async-await runtime is used instead.
+let nonWASIPlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .driverKit, .linux, .windows, .android, .openbsd]
+let wasiPlatform: [Platform] = [.wasi]
+
 let package = Package(
     name: "async-kit",
     platforms: [
@@ -13,10 +18,9 @@ let package = Package(
         .library(name: "AsyncKit", targets: ["AsyncKit"]),
     ],
     dependencies: [
-        // TODO: SM: Update swift-nio version once NIOAsyncRuntime is available from swift-nio
-        // .package(url: "https://github.com/apple/swift-nio.git", from: "2.89.0"),
-        .package(url: "https://github.com/PassiveLogic/swift-nio.git", branch: "feat/khasmPAL-2026"),
-        .package(url: "https://github.com/apple/swift-log.git", from: "1.5.3"),
+        // Local clones for the embedded-wasm port (see /Users/scottm/git/c34/EMBEDDED_WASM_NOTES.md)
+        .package(path: "../swift-nio"),
+        .package(path: "../swift-log"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.0.5"),
         .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.1.0"),
     ],
@@ -26,8 +30,9 @@ let package = Package(
             dependencies: [
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "NIOCore", package: "swift-nio"),
-                .product(name: "NIOEmbedded", package: "swift-nio"),
-                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOEmbedded", package: "swift-nio", condition: .when(platforms: nonWASIPlatforms)),
+                .product(name: "NIOPosix", package: "swift-nio", condition: .when(platforms: nonWASIPlatforms)),
+                .product(name: "NIOAsyncRuntime", package: "swift-nio", condition: .when(platforms: wasiPlatform)),
                 .product(name: "Collections", package: "swift-collections"),
                 .product(name: "Algorithms", package: "swift-algorithms"),
             ],
@@ -37,8 +42,8 @@ let package = Package(
             name: "AsyncKitTests",
             dependencies: [
                 .target(name: "AsyncKit"),
-                .product(name: "NIOEmbedded", package: "swift-nio"),
-                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOEmbedded", package: "swift-nio", condition: .when(platforms: nonWASIPlatforms)),
+                .product(name: "NIOPosix", package: "swift-nio", condition: .when(platforms: nonWASIPlatforms)),
             ],
             swiftSettings: swiftSettings
         ),
