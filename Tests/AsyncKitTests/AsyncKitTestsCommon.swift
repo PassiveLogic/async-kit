@@ -1,7 +1,11 @@
 import XCTest
 import AsyncKit
 import NIOCore
+#if os(WASI)
+import NIOAsyncRuntime
+#else
 import NIOPosix
+#endif
 import Logging
 
 enum TestError: Error {

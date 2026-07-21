@@ -4,6 +4,11 @@ import Logging
 import NIOConcurrencyHelpers
 import NIOCore
 import NIOEmbedded
+#if os(WASI)
+import class NIOAsyncRuntime.MultiThreadedEventLoopGroup
+#else
+import class NIOPosix.MultiThreadedEventLoopGroup
+#endif
 import Testing
 
 @Suite

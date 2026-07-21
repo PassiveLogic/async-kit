@@ -16,6 +16,7 @@ jobs:
       with_android: true
       with_musl: true
       with_release_mode_testing: true
+      with_wasm: true
 
   submit-dependencies:
     permissions:
